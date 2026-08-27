@@ -1,0 +1,62 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: taskpulse-crm:latest
+    container_name: taskpulse_crm_app
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+      - "3000:3000"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: taskpulse_crm
+      DB_USERNAME: taskpulse_user
+      DB_PASSWORD: taskpulse_secret_password
+      REDIS_HOST: redis
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      - mysql
+      - redis
+    networks:
+      - taskpulse_network
+
+  mysql:
+    image: mysql:8.0
+    container_name: taskpulse_crm_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: taskpulse_crm
+      MYSQL_USER: taskpulse_user
+      MYSQL_PASSWORD: taskpulse_secret_password
+      MYSQL_ROOT_PASSWORD: root_secret_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - taskpulse_network
+
+  redis:
+    image: redis:alpine
+    container_name: taskpulse_crm_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - taskpulse_network
+
+networks:
+  taskpulse_network:
+    driver: bridge
+
+volumes:
+  db_data:
+    driver: local
+  redis_data:
+    driver: local
